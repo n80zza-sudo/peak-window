@@ -29,14 +29,15 @@ jobs:
         run: |
           f=android/app/src/main/res/values/strings.xml
           sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">Peak Gains</string>#; s#<string name="title_activity_main">[^<]*</string>#<string name="title_activity_main">Peak Gains</string>#' "$f"
-      - name: Generate icons if provided
-        continue-on-error: true
+      - name: Generate app icons
         run: |
           mkdir -p assets
           for f in icon-only.png icon-foreground.png icon-background.png; do
             if [ -f "$f" ]; then cp "$f" assets/; fi
           done
-          if [ -f assets/icon-only.png ]; then npx capacitor-assets generate --android; fi
+          ls -la assets
+          test -f assets/icon-only.png || { echo "Icon files are missing from the repository"; exit 1; }
+          npx capacitor-assets generate --android
       - name: Allow notifications and exact alarms
         run: |
           f=android/app/src/main/AndroidManifest.xml
@@ -46,7 +47,11 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+      - name: Name the APK and show which version it contains
+        run: |
+          grep -o "const BUILD='[^']*'" www/index.html | sed 's/^/Version inside this APK: /'
+          cp android/app/build/outputs/apk/debug/app-debug.apk peak-gains-run-${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: peak-window-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: peak-gains-run-${{ github.run_number }}
+          path: peak-gains-run-${{ github.run_number }}.apk
